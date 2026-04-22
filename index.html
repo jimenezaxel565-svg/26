@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>TypeScript · Discriminated Unions | Estados elegantes</title>
+    
+    <!-- Fuentes e Iconos -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <!-- Prism.js (tema oscuro + TypeScript) -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+    
+    <!-- GSAP Core -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        :root {
+            --bg-dark: #0a0c10;
+            --card-bg: #0f1117;
+            --ts-blue: #3178c6;
+            --ts-light: #5c9edf;
+            --ts-cyan: #7ab7f0;
+            --text-light: #ffffff;
+            --text-muted: #9ca3af;
+            --border-subtle: #2a2f3a;
+            --font-main: 'Outfit', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+            --safe-margin: clamp(24px, 8vw, 48px);
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-dark);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            touch-action: pan-y;
+        }
+
+        .cinema-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            touch-action: pan-y;
+        }
+
+        .horizontal-track {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            height: 100%;
+            will-change: transform;
+            cursor: grab;
+        }
+        .horizontal-track:active {
+            cursor: grabbing;
+        }
+
+        .slide {
+            flex: 0 0 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 0 var(--safe-margin);
+            position: relative;
+            overflow-y: auto;
+            background-color: var(--card-bg);
+            background-image: 
+                radial-gradient(circle at 30% 20%, rgba(49, 120, 198, 0.08) 0%, rgba(0, 0, 0, 0) 70%),
+                linear-gradient(rgba(49, 120, 198, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(49, 120, 198, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            background-position: 0 0;
+            background-repeat: no-repeat, repeat, repeat;
+            border-right: 1px solid var(--border-subtle);
+            scrollbar-width: thin;
+        }
+        .slide::-webkit-scrollbar {
+            width: 3px;
+            background: transparent;
+        }
+        .slide::-webkit-scrollbar-thumb {
+            background: var(--ts-blue);
+            border-radius: 3px;
+        }
+
+        .bg-text {
+            position: absolute;
+            color: rgba(49, 120, 198, 0.03);
+            font-family: monospace;
+            font-size: 12px;
+            z-index: 0;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .content-wrapper {
+            width: 100%;
+            max-width: 540px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            position: relative;
+            margin: 20px 0;
+            text-align: left;
+            align-items: flex-start;
+        }
+
+        .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        h1 {
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, var(--ts-blue), var(--ts-light), var(--ts-cyan));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 20px rgba(49, 120, 198, 0.3);
+        }
+
+        .slide-1 h1 {
+            font-size: clamp(2.8rem, 10vw, 4.8rem);
+            line-height: 1.1;
+        }
+        .slide-2 h1, .slide-3 h1, .slide-4 h1, .slide-5 h1 {
+            font-size: clamp(2rem, 7vw, 3rem);
+            line-height: 1.2;
+        }
+
+        p {
+            line-height: 1.4;
+            color: var(--text-muted);
+        }
+        .slide-1 p {
+            font-size: 1rem;
+        }
+        .slide-2 p, .slide-3 p, .slide-4 p, .slide-5 p {
+            font-size: 0.85rem;
+        }
+
+        .badge {
+            background: rgba(49, 120, 198, 0.12);
+            color: var(--ts-blue);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: 1px solid rgba(49, 120, 198, 0.3);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            width: fit-content;
+            letter-spacing: 0.5px;
+        }
+
+        .editor-window {
+            background: #0a0c10;
+            border-radius: 16px;
+            border: 1px solid rgba(49, 120, 198, 0.2);
+            overflow: hidden;
+            width: 100%;
+        }
+        .editor-window pre {
+            margin: 0;
+            padding: 12px;
+            background: transparent;
+            font-size: 0.7rem;
+            line-height: 1.4;
+            overflow-x: auto;
+        }
+        .editor-window code {
+            font-family: var(--font-code);
+            font-size: 0.7rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .ts-logo svg {
+            width: 52px;
+            height: 52px;
+            filter: drop-shadow(0 0 8px rgba(49, 120, 198, 0.5));
+        }
+
+        .animate-content {
+            opacity: 0;
+            will-change: transform, opacity, filter;
+        }
+
+        @media (max-width: 480px) {
+            .content-wrapper {
+                gap: 10px;
+                margin: 12px 0;
+                max-width: 100%;
+            }
+            .slide-1 p {
+                font-size: 0.9rem;
+            }
+            .slide-2 p, .slide-3 p, .slide-4 p, .slide-5 p {
+                font-size: 0.8rem;
+            }
+            .editor-window pre {
+                padding: 10px;
+                font-size: 0.65rem;
+            }
+            .ts-logo svg {
+                width: 42px;
+                height: 42px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="cinema-container">
+    <div class="horizontal-track" id="horizontalTrack">
+        <!-- SLIDE 1: Portada -->
+        <section class="slide slide-1">
+            <div class="bg-text" style="top: 10%; left: 8%;">type State = { status: 'loading' } | { status: 'success', data: User }</div>
+            <div class="bg-text" style="top: 30%; right: 12%;">// TypeScript te guía</div>
+            <div class="bg-text" style="bottom: 20%; left: 12%;">Adiós a los booleanos conflictivos</div>
+            
+            <div class="content-wrapper animate-content">
+                <div class="ts-logo">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="64" height="64">
+                        <rect width="100" height="100" fill="#3178c6" />
+                        <text x="92" y="92" fill="white" font-family="Arial, sans-serif" font-weight="bold" font-size="55" text-anchor="end">TS</text>
+                    </svg>
+                </div>
+                <span class="label">TypeScript · Patrones Avanzados</span>
+                <div class="badge"><i class="fas fa-code-branch"></i> Discriminated Unions</div>
+                <h1>
+                    <span class="outline-text">Uniones</span> discriminadas
+                </h1>
+                <p>La forma más elegante de manejar estados de carga y éxito sin errores de lógica en el tipado.</p>
+            </div>
+        </section>
+
+        <!-- SLIDE 2: Problema - Booleanos en conflicto (sin TS o mal tipado) -->
+        <section class="slide">
+            <div class="bg-text" style="top: 12%; left: 15%;">isLoading, isError, isSuccess</div>
+            <div class="bg-text" style="top: 40%; right: 10%;">❌ Estados imposibles</div>
+            
+            <div class="content-wrapper">
+                <div class="badge animate-content"><i class="fas fa-exclamation-triangle"></i> Problema común</div>
+                <h1 class="animate-content">Booleanos <span class="outline-text">que chocan</span></h1>
+                <div class="editor-window animate-content">
+                    <pre><code class="language-typescript">// ❌ Múltiples flags
+const [isLoading, setIsLoading] = useState(false);
+const [isError, setIsError] = useState(false);
+const [data, setData] = useState(null);
+
+// ¿Qué pasa si isLoading y isError son true?
+// El tipado no te protege</code></pre>
+                </div>
+                <p class="animate-content">Combinaciones inválidas → bugs difíciles de encontrar. El tipo no refleja las reglas de negocio.</p>
+            </div>
+        </section>
+
+        <!-- SLIDE 3: Solución - Discriminated Union -->
+        <section class="slide">
+            <div class="bg-text" style="top: 15%; left: 10%;">type RequestState = | { status: 'loading' } | { status: 'success', data: User }</div>
+            
+            <div class="content-wrapper">
+                <div class="badge animate-content"><i class="fas fa-lightbulb"></i> La solución</div>
+                <h1 class="animate-content">Un solo tipo <span class="outline-text">con discriminante</span></h1>
+                <div class="editor-window animate-content">
+                    <pre><code class="language-typescript">type RequestState = 
+  | { status: 'loading' }
+  | { status: 'success', data: User }
+  | { status: 'error', error: string };
+
+const [state, setState] = useState&lt;RequestState&gt;({ status: 'loading' });
+
+// TypeScript sabe que si status es 'success', existe data
+if (state.status === 'success') {
+  console.log(state.data); //  seguro
+}</code></pre>
+                </div>
+                <p class="animate-content">El campo <code>status</code> actúa como <strong>discriminante</strong>. TS entiende qué campos existen en cada caso.</p>
+            </div>
+        </section>
+
+        <!-- SLIDE 4: Ejemplo en React (uso práctico) -->
+        <section class="slide">
+            <div class="bg-text" style="top: 15%; left: 10%;">switch(state.status) { case 'loading': ... }</div>
+            
+            <div class="content-wrapper">
+                <div class="badge animate-content"><i class="fas fa-rocket"></i> En React</div>
+                <h1 class="animate-content">Manejo de <span class="outline-text">UI seguro</span></h1>
+                <div class="editor-window animate-content">
+                    <pre><code class="language-typescript">function Profile() {
+  const [state, setState] = useState&lt;RequestState&gt;({ status: 'loading' });
+
+  useEffect(() => {
+    fetchUser()
+      .then(data => setState({ status: 'success', data }))
+      .catch(err => setState({ status: 'error', error: err.message }));
+  }, []);
+
+  if (state.status === 'loading') return &lt;Spinner /&gt;;
+  if (state.status === 'error') return &lt;div&gt;Error: {state.error}&lt;/div&gt;;
+  // state.status es 'success' → state.data existe
+  return &lt;div&gt;{state.data.name}&lt;/div&gt;;
+}</code></pre>
+                </div>
+                <p class="animate-content">TypeScript te obliga a manejar todos los casos. Nunca olvidarás un estado.</p>
+            </div>
+        </section>
+
+        <!-- SLIDE 5: Beneficios y conclusión -->
+        <section class="slide">
+            <div class="bg-text" style="top: 15%; left: 10%;"><i class="fas fa-check-circle"></i> Código más robusto</div>
+            
+            <div class="content-wrapper">
+                <div class="badge animate-content"><i class="fas fa-trophy"></i> Ventajas</div>
+                <h1 class="animate-content">¿Por qué <span class="outline-text">usarlas</span>?</h1>
+                <p class="animate-content"><i class="fas fa-check-circle"></i>  <strong>Sin estados imposibles</strong> → solo combinaciones válidas</p>
+                <p class="animate-content"><i class="fas fa-check-circle"></i>  <strong>TypeScript te guía</strong> → autocompletado y chequeo exhaustivo</p>
+                <p class="animate-content"><i class="fas fa-check-circle"></i>  <strong>Fácil de refactorizar</strong> → añadir un nuevo estado no rompe nada</p>
+                <p class="animate-content"><i class="fas fa-check-circle"></i>  <strong>Código autodocumentado</strong> → el tipo cuenta la historia</p>
+                <div class="editor-window animate-content" style="margin-top: 8px;">
+                    <pre><code class="language-text">Regla simple:
+Si tienes múltiples booleanos que representan
+el mismo proceso → reemplázalos por una unión
+discriminada con un campo 'status'.</code></pre>
+                </div>
+                <p class="animate-content"><i class="fab fa-react"></i> <strong>Resumen:</strong> Discriminated Unions = la forma más segura y elegante de modelar máquinas de estados en TypeScript.</p>
+            </div>
+        </section>
+    </div>
+</div>
+
+<script>
+    (function() {
+        if (typeof gsap === 'undefined') return;
+
+        const track = document.getElementById('horizontalTrack');
+        const slides = Array.from(document.querySelectorAll('.slide'));
+        const totalSlides = slides.length;
+        let currentIndex = 0;
+        let slideWidth = window.innerWidth;
+        
+        let isDragging = false;
+        let startX = 0;
+        let currentTranslate = 0;
+        let startTransform = 0;
+        
+        const slideAnimated = new Array(totalSlides).fill(false);
+        
+        function updateDimensions() {
+            slideWidth = window.innerWidth;
+            track.style.width = `${totalSlides * slideWidth}px`;
+            const newX = -currentIndex * slideWidth;
+            gsap.set(track, { x: newX });
+            currentTranslate = newX;
+        }
+        
+        function animateSlideContent(index) {
+            if (slideAnimated[index]) return;
+            const slide = slides[index];
+            const elements = slide.querySelectorAll('.animate-content');
+            if (elements.length === 0) return;
+            
+            const effects = [
+                { fromProps: { x: -60, opacity: 0, filter: "blur(6px)" }, toProps: { x: 0, opacity: 1, filter: "blur(0px)" } },
+                { fromProps: { x: 60, opacity: 0, filter: "blur(6px)" }, toProps: { x: 0, opacity: 1, filter: "blur(0px)" } },
+                { fromProps: { y: -50, opacity: 0, filter: "blur(6px)" }, toProps: { y: 0, opacity: 1, filter: "blur(0px)" } },
+                { fromProps: { y: 50, opacity: 0, filter: "blur(6px)" }, toProps: { y: 0, opacity: 1, filter: "blur(0px)" } },
+                { fromProps: { scale: 0.7, opacity: 0, filter: "blur(6px)" }, toProps: { scale: 1, opacity: 1, filter: "blur(0px)" } }
+            ];
+            const effect = effects[Math.floor(Math.random() * effects.length)];
+            
+            gsap.killTweensOf(elements);
+            gsap.set(elements, effect.fromProps);
+            gsap.to(elements, {
+                ...effect.toProps,
+                duration: 0.6,
+                stagger: 0.06,
+                ease: "back.out(0.4)",
+                overwrite: true
+            });
+            slideAnimated[index] = true;
+        }
+        
+        function snapToIndex(index, animate = true) {
+            index = Math.min(Math.max(index, 0), totalSlides - 1);
+            if (index === currentIndex) return;
+            const targetX = -index * slideWidth;
+            currentIndex = index;
+            if (animate) {
+                gsap.to(track, {
+                    x: targetX,
+                    duration: 0.4,
+                    ease: "power2.out",
+                    onUpdate: () => { currentTranslate = targetX; },
+                    onComplete: () => animateSlideContent(currentIndex)
+                });
+            } else {
+                gsap.set(track, { x: targetX });
+                currentTranslate = targetX;
+                animateSlideContent(currentIndex);
+            }
+        }
+        
+        function getNearestIndex() {
+            const currentX = -currentTranslate;
+            const index = Math.round(currentX / slideWidth);
+            return Math.min(Math.max(index, 0), totalSlides - 1);
+        }
+        
+        function onDragStart(e) {
+            e.preventDefault();
+            isDragging = true;
+            startX = e.type === 'mousedown' ? e.clientX : e.touches[0].clientX;
+            startTransform = currentTranslate;
+            track.style.cursor = 'grabbing';
+        }
+        
+        function onDragMove(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            const currentX = e.type === 'mousemove' ? e.clientX : e.touches[0].clientX;
+            const delta = currentX - startX;
+            let newTranslate = startTransform + delta;
+            const maxTranslate = 0;
+            const minTranslate = -(totalSlides - 1) * slideWidth;
+            newTranslate = Math.min(maxTranslate, Math.max(minTranslate, newTranslate));
+            gsap.set(track, { x: newTranslate });
+            currentTranslate = newTranslate;
+        }
+        
+        function onDragEnd() {
+            if (!isDragging) return;
+            isDragging = false;
+            track.style.cursor = 'grab';
+            const nearest = getNearestIndex();
+            snapToIndex(nearest, true);
+        }
+        
+        function initDragEvents() {
+            track.addEventListener('mousedown', onDragStart);
+            window.addEventListener('mousemove', onDragMove);
+            window.addEventListener('mouseup', onDragEnd);
+            track.addEventListener('touchstart', onDragStart, { passive: false });
+            window.addEventListener('touchmove', onDragMove, { passive: false });
+            window.addEventListener('touchend', onDragEnd);
+        }
+        
+        let resizeTimeout;
+        function onResize() {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                updateDimensions();
+                snapToIndex(currentIndex, false);
+            }, 100);
+        }
+        
+        function init() {
+            updateDimensions();
+            initDragEvents();
+            animateSlideContent(0);
+            if (typeof Prism !== 'undefined') Prism.highlightAll();
+            window.addEventListener('resize', onResize);
+        }
+        
+        window.addEventListener('load', init);
+    })();
+</script>
+</body>
+</html>
